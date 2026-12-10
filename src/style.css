@@ -132,7 +132,10 @@ h1 { margin: 10px 0 5px; font-size: clamp(34px, 5vw, 52px); letter-spacing: -.04
 .terms-module li + li { margin-top: 7px; }
 .pulse-lamp { width: 48px; height: 48px; border: 1px solid #a0acbf; border-radius: 50%; background: #e3e9f2; }
 .pulse-lamp.lit { background: var(--blue); border-color: var(--blue); }
-.still-module { min-height: 156px; align-content: center; }
+.still-module { min-height: 176px; grid-template-rows: auto 42px 42px; align-items: center; }
+.still-module output { grid-row: 1; }
+.still-module .start-still, .still-module .urgent { grid-row: 2; }
+.still-module .skip { grid-row: 3; }
 .urgent { margin: 0; font: 12px var(--mono); color: #a33721; }
 .skip { color: #a33721; border-color: #e8c3bb; animation: bounce .55s ease-in-out alternate infinite; }
 @keyframes bounce { to { transform: translateY(-4px); } }

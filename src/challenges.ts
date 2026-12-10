@@ -529,7 +529,12 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
     const output = root.querySelector('output')
     if (!(start instanceof HTMLButtonElement) || !(skip instanceof HTMLButtonElement) || !(urgent instanceof HTMLElement) || !output) return
 
-    start.addEventListener('click', () => {
+    let pressedStart = false
+    start.addEventListener('pointerdown', () => { pressedStart = true }, { signal })
+    start.addEventListener('pointercancel', () => { pressedStart = false }, { signal })
+    start.addEventListener('click', (event) => {
+      if (event.detail > 0 && !pressedStart) return
+      pressedStart = false
       clear()
       start.hidden = true
       skip.hidden = false
