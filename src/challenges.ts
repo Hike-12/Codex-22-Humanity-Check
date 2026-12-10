@@ -1,7 +1,9 @@
-﻿import { beatGaps, holdPasses, pulsePasses, restraintDuration, stages } from './game.ts'
+﻿import { vibrate, type Sound } from './audio.ts'
+import { beatGaps, holdPasses, pulsePasses, restraintDuration, stages } from './game.ts'
 
 type Challenge = {
   root: HTMLElement
+  sound: (sound: Sound) => void
   signal: AbortSignal
   pass: () => void
   fail: (message: string) => void
@@ -83,12 +85,12 @@ const symbol = (index: number) => '<svg viewBox="0 0 32 32" aria-hidden="true">'
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
 
 export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Challenge) => void> = {
-  standard({ root, signal, pass }) {
+  standard({ root, signal, pass, sound }) {
     const button = mount(root, '<div class="module checkbox-module">' + checkbox + '</div>', 'button', HTMLButtonElement)
-    button.addEventListener('click', pass, { signal })
+    button.addEventListener('click', () => { sound('checkbox'); pass() }, { signal })
   },
 
-  shy({ root, signal, pass, fail }) {
+  shy({ root, signal, pass, fail, sound }) {
     const button = mount(root, '<div class="module shy-module">' + checkbox + '</div>', 'button', HTMLButtonElement)
     const field = root.querySelector('.shy-module')
     if (!(field instanceof HTMLElement)) return
@@ -125,7 +127,10 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
     }, { signal })
     button.addEventListener('click', (event) => {
       if (event.detail === 0 && dodges < 4) { dodge(); return }
-      if (!skippedClick && dodges === 4 && performance.now() - lastDodge >= 250) pass()
+      if (!skippedClick && dodges === 4 && performance.now() - lastDodge >= 250) {
+        sound('checkbox')
+        pass()
+      }
       skippedClick = false
     }, { signal })
     field.addEventListener('click', (event) => {
@@ -389,7 +394,7 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
     }, { signal }))
   },
 
-  dial({ root, signal, pass, fail, clear }) {
+  dial({ root, signal, pass, fail, clear, sound }) {
     const dial = mount(root, '<div class="module dial-module"><button type="button" class="dial" aria-label="Security dial"><i></i></button><output>SEARCHING</output></div>', 'button', HTMLButtonElement)
     const output = root.querySelector('output')
     const target = Math.round((82 + Math.random() * 210) / 5) * 5
@@ -411,7 +416,8 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
         found = true
         dial.classList.add('engaged')
         if (output) output.textContent = 'COMBINATION ENGAGED'
-        navigator.vibrate?.(15)
+        sound('detent')
+        vibrate(15)
         const started = performance.now()
         animation(signal, (now) => {
           if (now - started < 400) return true
