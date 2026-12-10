@@ -6,7 +6,8 @@ const baseURL = liveURL || 'http://127.0.0.1:4173'
 export default defineConfig({
   testDir: './tests',
   testMatch: '**/*.spec.mjs',
-  timeout: 60000,
+  timeout: 85000,
+  outputDir: process.env.PLAYWRIGHT_SCREENSHOTS ? 'test-results/visual' : 'test-results/playwright',
   use: {
     baseURL,
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,

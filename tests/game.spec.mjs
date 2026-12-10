@@ -8,7 +8,7 @@ async function center(locator) {
 for (const touch of [false, true]) {
   test.describe(touch ? 'mobile touch' : 'desktop mouse', () => {
     test.use({ hasTouch: touch, isMobile: touch, viewport: touch ? { width: 390, height: 844 } : { width: 1440, height: 900 } })
-    test('completes all twelve checks and verifies session totals', async ({ page, context }) => {
+    test('completes all twelve checks and verifies session totals', async ({ page, context }, testInfo) => {
       const errors = []
       await context.grantPermissions(['clipboard-read', 'clipboard-write'])
       await page.addInitScript(() => {
@@ -52,15 +52,30 @@ for (const touch of [false, true]) {
           return { fits: document.documentElement.scrollWidth <= width, clipping }
         })
         expect(layout).toEqual({ fits: true, clipping: [] })
+        expect(await page.locator('body').innerText()).not.toMatch(/[\p{Extended_Pictographic}\uFE0F\u20E3\u2013\u2014;]/u)
+      }
+      async function capture(name) {
+        if (process.env.PLAYWRIGHT_SCREENSHOTS) {
+          await page.screenshot({ path: testInfo.outputPath(name + '.png'), animations: 'disabled', fullPage: true })
+        }
       }
       const stage = async (index) => {
-        await expect(page.locator('#check-number')).toHaveText('CHECK ' + String(index).padStart(2, '0') + ' / 12')
+        await expect(page.locator('#check-number')).toHaveText('CHECKPOINT ' + String(index).padStart(2, '0') + ' / 12')
+        await page.locator('#card-body').evaluate((body) => Promise.allSettled(body.getAnimations().map((animation) => animation.finished)))
         await fitViewport()
       }
       const status = page.locator('#feedback')
 
       await page.goto('/')
       await stage(1)
+      const fonts = await page.evaluate(async () => {
+        const specs = [400, 500, 600].map((weight) => weight + ' 16px "IBM Plex Sans"')
+          .concat([400, 500].map((weight) => weight + ' 11px "IBM Plex Mono"'))
+        return Promise.all(specs.map(async (spec) => (await document.fonts.load(spec)).length > 0))
+      })
+      expect(fonts).toEqual([true, true, true, true, true])
+      await expect(page.locator('#elapsed')).toHaveText(/^\d{2}:\d{2}\.\d$/)
+      await capture('01-standard')
       await expect(button('Stage Select / Practice')).toBeHidden()
       await expect(button('Sound: off')).toHaveAttribute('aria-pressed', 'false')
       expect(await page.evaluate(() => window.feedbackEvents.tones)).toBe(0)
@@ -83,6 +98,7 @@ for (const touch of [false, true]) {
       await tap(button('I am not a robot'))
 
       await stage(3)
+      await capture('03-grid')
       await tap(button('Submit selection'))
       await expect(status).toContainText('Selection rejected')
       await tap(button('Submit selection'))
@@ -93,10 +109,12 @@ for (const touch of [false, true]) {
 
       await stage(4)
       await tap(button('Press and hold'))
-      await expect(status).toContainText('Recorded')
+      await expect(status).toHaveText(/^Released at \d\.\d{2}s\. Humans can count to three\.$/)
+      await capture('04-hold-feedback')
       await down(await center(button('Press and hold')))
+      const heldAt = performance.now()
       await expect(page.locator('.hold-track')).toBeHidden()
-      await page.waitForTimeout(1760)
+      await page.waitForTimeout(Math.max(0, 3000 - (performance.now() - heldAt)))
       await up()
 
       await stage(5)
@@ -109,6 +127,9 @@ for (const touch of [false, true]) {
       await up()
 
       await stage(6)
+      await expect(page.locator('.pixel-hit')).toHaveCSS('padding', '12px')
+      await expect(page.locator('.pixel-hit i')).toHaveCSS('width', '4px')
+      await capture('06-defective-pixel')
       const field = await page.locator('.pixel-field').boundingBox()
       if (touch) await page.touchscreen.tap(field.x + 10, field.y + 10)
       else await page.mouse.click(field.x + 10, field.y + 10)
@@ -125,6 +146,11 @@ for (const touch of [false, true]) {
           return { x: screen.x, y: screen.y }
         })
       })
+      await down(positions[0])
+      await page.waitForTimeout(100)
+      await move({ x: positions[0].x, y: positions[0].y - 24 })
+      await up()
+      await expect(status).toContainText('Outside the corridor')
       await down(positions[0])
       for (const position of positions.slice(1)) {
         await move(position)
@@ -156,6 +182,8 @@ for (const touch of [false, true]) {
       await tap(button('Accept & Continue'))
       await expect(status).toHaveText("You didn't read line 14")
       await page.getByText("Click the word 'Human' in the title above to proceed.").scrollIntoViewIfNeeded()
+      await expect(button('Human')).toHaveCSS('text-decoration-line', 'underline')
+      await capture('10-fine-print')
       await tap(button('Human'))
 
       await stage(11)
@@ -180,19 +208,20 @@ for (const touch of [false, true]) {
       await expect(certificate).toBeVisible({ timeout: 5500 })
       await expect(page.getByText('Verified Human', { exact: true })).toBeVisible()
       await expect(page.locator('#completed')).toHaveText('12 / 12')
-      await expect(page.locator('#failures')).toHaveText('7')
+      await expect(page.locator('#failures')).toHaveText('8')
       await expect(page.locator('.certificate-rank dd')).toHaveText(/^\d+\.\d% /)
       await expect(page.locator('.retry-grid li')).toHaveCount(12)
       await expect(page.locator('.retry-grid .repeated')).toHaveCount(1)
       await fitViewport()
+      await capture('12-certificate')
       const certificateTime = await page.locator('.certificate dd').first().textContent()
       await tap(button('Copy Result'))
       await expect(page.locator('.copy-status')).toHaveText('Result copied.')
       const share = await page.evaluate(() => navigator.clipboard.readText())
       expect(share.split(/\r?\n/)).toEqual([
         'Humanity Check · Verified Human',
-        '🟩🟩🟥🟨🟩🟨🟩🟩🟩🟨🟩🟨',
-        certificateTime + ' · 7 fails',
+        '●●○◐●◐◐●●◐●◐',
+        certificateTime + ' · 8 fails',
         new URL('/', page.url()).href,
       ])
       const finalElapsed = await page.locator('#elapsed').textContent()
@@ -212,7 +241,7 @@ for (const touch of [false, true]) {
       await tap(button('Exit practice'))
       await expect(certificate).toBeVisible()
       await expect(page.locator('#elapsed')).toHaveText(finalElapsed)
-      await expect(page.locator('#failures')).toHaveText('7')
+      await expect(page.locator('#failures')).toHaveText('8')
 
       const signals = await page.evaluate(() => window.feedbackEvents)
       expect(signals.tones).toBeGreaterThan(12)

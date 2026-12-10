@@ -48,14 +48,14 @@ test('pulse accepts each interval within 135ms and requires exactly three taps',
   assert.equal(pulsePasses([0, long, long + short, long + short + 100]), false)
 })
 
-test('certificate ranks performance and shares twelve retry squares', () => {
+test('certificate ranks performance and shares twelve monochrome retry marks', () => {
   const certificate = { milliseconds: 42400, attempts: [1, 2, 3, 4, 1, 1, 1, 1, 1, 1, 1, 1] }
   assert.equal(timeLabel(certificate), '42.4s')
   assert.equal(totalFails(certificate), 6)
   assert.deepEqual([1, 2, 3, 4, 5].map(retryTier), ['first', 'retried', 'retried', 'repeated', 'repeated'])
   assert.equal(shareResult(certificate, 'https://example.com/'), [
     'Humanity Check · Verified Human',
-    '🟩🟨🟨🟥🟩🟩🟩🟩🟩🟩🟩🟩',
+    '●◐◐○●●●●●●●●',
     '42.4s · 6 fails',
     'https://example.com/',
   ].join('\n'))
