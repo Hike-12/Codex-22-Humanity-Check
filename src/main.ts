@@ -98,7 +98,7 @@ let scope = new AbortController()
 
 function updateTime() {
   const now = view.kind === 'practice' ? view.pausedAt : performance.now()
-  const tenths = Math.floor(elapsed(game, now) / 100)
+  const tenths = Math.round(elapsed(game, now) / 100)
   const seconds = Math.floor(tenths / 10)
   clock.textContent = number(Math.floor(seconds / 60)) + ':' + number(seconds % 60) + '.' + (tenths % 10)
 }

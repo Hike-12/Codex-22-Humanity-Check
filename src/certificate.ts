@@ -30,7 +30,7 @@ export function saveCertificate(certificate: Certificate) {
   }
 }
 
-export const timeLabel = (certificate: Certificate) => (certificate.milliseconds / 1000).toFixed(1) + 's'
+export const timeLabel = (certificate: Certificate) => (Math.round(certificate.milliseconds / 100) / 10).toFixed(1) + 's'
 export const totalFails = (certificate: Certificate) => certificate.attempts.reduce((sum, count) => sum + count - 1, 0)
 export const retryTier = (attempts: number) => attempts === 1 ? 'first' : attempts <= 3 ? 'retried' : 'repeated'
 
