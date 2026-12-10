@@ -51,6 +51,7 @@ function animation(signal: AbortSignal, update: (now: number) => boolean) {
 }
 
 const checkbox = '<button class="check-control" type="button"><span class="checkbox" aria-hidden="true"></span>I am not a robot</button>'
+const tileCheck = '<svg class="tile-check" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
 const traffic = (x: number, y: number) => `<g transform="translate(${x} ${y})"><path d="M8 16v49" stroke="#344244" stroke-width="2.5"/><rect width="15" height="31" rx="3" fill="#283433"/><circle cx="7.5" cy="6" r="3" fill="#ee775a"/><circle cx="7.5" cy="15.5" r="3" fill="#f4c270"/><circle cx="7.5" cy="25" r="3" fill="#83ab83"/></g>`
 const pigeon = '<path d="M30 67 13 76l22 1c15 5 33 0 35-12l2-10 8-4-8-4c-5-10-16-8-21 0l-4 8z" fill="#637585"/><path d="M31 69c8-13 17-14 29-10-7 10-18 14-29 10" fill="#a4b1b8"/><circle cx="68" cy="48" r="1.4" fill="#172223"/>'
@@ -97,7 +98,7 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
     let dodges = 0
     let skippedClick = false
     let lastDodge = -Infinity
-    function dodge() {
+    const dodge = () => {
       if (dodges >= 4 || performance.now() - lastDodge < 260) return false
       lastDodge = performance.now()
       const start = button.getBoundingClientRect()
@@ -108,13 +109,16 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
       button.style.top = bottom ? 'calc(100% - 12px)' : '12px'
       button.style.transform = `translate(${right ? '-100%' : '0'}, ${bottom ? '-100%' : '0'})`
       const end = button.getBoundingClientRect()
+      const bounds = field.getBoundingClientRect()
       const dx = start.left - end.left
       const dy = start.top - end.top
       const frames = [0, .2, .4, .6, .8, 1].map((offset) => {
         const spring = offset === 1 ? 0 : Math.exp(-6 * offset) * Math.cos(11 * offset)
-        return { translate: `${dx * spring}px ${dy * spring}px`, offset }
+        const x = clamp(dx * spring, bounds.left - end.left + 1, bounds.right - end.right - 1)
+        const y = clamp(dy * spring, bounds.top - end.top + 1, bounds.bottom - end.bottom - 1)
+        return { translate: `${x}px ${y}px`, offset }
       })
-      button.animate(frames, { duration: 250 })
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) button.animate(frames, { duration: 250 })
       dodges++
       return true
     }
@@ -134,13 +138,13 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
       skippedClick = false
     }, { signal })
     field.addEventListener('click', (event) => {
-      if (event.target === field && dodges === 4 && performance.now() - lastDodge >= 250) fail('Select the checkbox to continue.')
+      if (event.target === field && dodges === 4 && performance.now() - lastDodge >= 250) fail('Select the checkbox.')
     }, { signal })
   },
 
   grid({ root, signal, pass, fail, clear }) {
     root.innerHTML = '<div class="tiles">' + gridObjects.map((_, index) =>
-      `<button class="tile" type="button" aria-label="Tile ${index + 1}" aria-pressed="false">${tileArt(index)}</button>`).join('') +
+      `<button class="tile" type="button" aria-label="Tile ${index + 1}" aria-pressed="false">${tileArt(index)}${tileCheck}</button>`).join('') +
       '</div><button class="primary" type="button">Submit selection</button>'
     const tiles = [...root.querySelectorAll('button.tile')]
     const submit = root.querySelector('button.primary')
@@ -155,7 +159,7 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
     }
     submit?.addEventListener('click', () => {
       if (selected.size === 3 && [0, 4, 7].every((index) => selected.has(index))) pass()
-      else fail('Selection rejected. Review the tiles and try again.')
+      else fail('Selection rejected. Check each tile.')
     }, { signal })
   },
 
@@ -186,7 +190,7 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
       track?.classList.remove('hidden')
       if (bar instanceof HTMLElement) bar.style.width = '0%'
       if (!cancelled && holdPasses(duration)) pass()
-      else fail(cancelled ? 'Hold interrupted. Try again.' : `Recorded ${(duration / 1000).toFixed(2)}s. Try again.`)
+      else fail(cancelled ? 'Hold interrupted.' : `Released at ${(duration / 1000).toFixed(2)}s. Humans can count to three.`)
     }
     drag(button, signal, { start: begin, end: (_, cancelled) => finish(cancelled) })
     button.addEventListener('keydown', (event) => {
@@ -223,7 +227,7 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
     }
     function release() {
       if (Math.abs(value - 50) <= 3 && Math.abs(tilt) <= 3) pass()
-      else fail('Volume must settle at 50%. Try again.')
+      else fail('Volume did not settle at 50%.')
     }
     paint()
     drag(knob, signal, {
@@ -249,7 +253,7 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
       },
       end(_, cancelled) {
         dragging = false
-        if (cancelled) fail('Adjustment interrupted. Try again.')
+        if (cancelled) fail('Adjustment interrupted.')
         else release()
       },
     })
@@ -272,7 +276,7 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
     pixel.style.top = (25 + Math.random() * 50) + '%'
     pixel.addEventListener('click', pass, { signal })
     pixel.parentElement?.addEventListener('click', (event) => {
-      if (!pixel.contains(event.target instanceof Node ? event.target : null)) fail('No defect detected at that position.')
+      if (!pixel.contains(event.target instanceof Node ? event.target : null)) fail('No defect detected there.')
     }, { signal })
   },
 
@@ -307,7 +311,7 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
       const previous = trail.at(-1)
       const distance = previous ? Math.hypot(previous.x - point.x, previous.y - point.y) : 0
       if (distance > Math.max(12, 1.4 * (event.timeStamp - lastTime))) {
-        reject('Movement was too abrupt. Restart at A.')
+        reject('Movement too abrupt. Start at A.')
         return
       }
       const nearest = points.reduce((best, candidate, index) => {
@@ -315,7 +319,7 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
         return distance < best.distance ? { index, distance } : best
       }, { index: 0, distance: Infinity })
       if (nearest.distance > 11 || nearest.index - progress > 14) {
-        reject('You left the corridor. Restart at A.')
+        reject('Outside the corridor. Start at A.')
         return
       }
       progress = Math.max(progress, nearest.index)
@@ -349,7 +353,7 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
       },
       end(event, cancelled) {
         if (!cancelled) sample(event)
-        if (!signal.aborted && active) reject('Trace interrupted. Restart at A.')
+        if (!signal.aborted && active) reject('Trace interrupted. Start at A.')
       },
     })
   },
@@ -384,7 +388,7 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
     }, { signal })
     keys.forEach((key, index) => key.addEventListener('click', () => {
       if (index !== sequence[3 - entered]) {
-        fail('Sequence rejected. Review a new sequence.')
+        fail('Incorrect sequence. Review the next one.')
         for (const item of keys) item.setAttribute('disabled', '')
         begin.disabled = false
         display.textContent = ''
@@ -435,7 +439,7 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
         previous = current
       },
       end(_, cancelled) {
-        if (!found) fail(cancelled ? 'Rotation interrupted. Try again.' : 'Combination has not engaged. Continue rotating.')
+        if (!found) fail(cancelled ? 'Rotation interrupted.' : 'Detent not reached. Keep turning.')
       },
     })
     dial.addEventListener('keydown', (event) => {
@@ -467,7 +471,13 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
       <ol tabindex="0" aria-label="Terms of Humanity clauses">${clauses.map((clause) => '<li>' + clause + '</li>').join('')}</ol>
       <button class="primary terms-accept" type="button">Accept &amp; Continue</button>
     </section>`
-    root.querySelector('.terms-human')?.addEventListener('click', pass, { signal })
+    const human = root.querySelector('.terms-human')
+    const clausesList = root.querySelector('ol')
+    clausesList?.addEventListener('scroll', () => {
+      const remaining = clausesList.scrollHeight - clausesList.scrollTop - clausesList.clientHeight
+      if (remaining <= 4) human?.classList.add('revealed')
+    }, { signal, passive: true })
+    human?.addEventListener('click', pass, { signal })
     root.querySelector('.terms-accept')?.addEventListener('click', () => fail("You didn't read line 14"), { signal })
   },
 
@@ -508,14 +518,14 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
         phase.taps.push(now)
         if (phase.taps.length === 3) {
           if (pulsePasses(phase.taps)) pass()
-          else reset('Timing rejected. Watch the pattern and try again.')
+          else reset('Timing rejected. Watch the pattern again.')
         } else {
           output.textContent = phase.taps.length + ' / 3 TAPS'
           if (phase.taps.length === 1) {
             animation(signal, (time) => {
               if (phase.kind !== 'tapping') return false
               if (time - phase.taps[0] < 1700) return true
-              reset('Pattern interrupted. Try again.')
+              reset('Pattern interrupted.')
               return false
             })
           }
@@ -559,7 +569,7 @@ export const challenges: Record<(typeof stages)[number]['kind'], (challenge: Cha
         skip!.setAttribute('hidden', '')
         urgent!.setAttribute('hidden', '')
         output!.textContent = '3.5s'
-        fail('Input detected. Restart the countdown and remain still.')
+        fail('Input detected. Start again and remain still.')
       }
       for (const name of ['pointermove', 'pointerdown', 'click', 'wheel', 'keydown']) {
         window.addEventListener(name, interrupt, { signal: round.signal, capture: true })

@@ -40,10 +40,10 @@ export function rank(certificate: Certificate) {
   return score.toFixed(1) + '% ' + designation
 }
 
-const squares = { first: '🟩', retried: '🟨', repeated: '🟥' }
+export const retrySymbols = { first: '●', retried: '◐', repeated: '○' }
 
 export function shareResult(certificate: Certificate, url: string) {
-  const retryGrid = certificate.attempts.map((count) => squares[retryTier(count)]).join('')
+  const retryGrid = certificate.attempts.map((count) => retrySymbols[retryTier(count)]).join('')
   const fails = totalFails(certificate)
   return ['Humanity Check · Verified Human', retryGrid, timeLabel(certificate) + ' · ' + fails + (fails === 1 ? ' fail' : ' fails'), url].join('\n')
 }

@@ -1,16 +1,16 @@
 export const stages = [
-  { kind: 'standard', name: 'Standard Check', title: 'Confirm your identity', instruction: 'Select the checkbox below to begin verification.' },
-  { kind: 'shy', name: 'The Shy Checkbox', title: 'Locate the checkbox', instruction: 'Select the checkbox to continue. Its position may change.' },
-  { kind: 'grid', name: 'Shapeshifting Grid', title: 'Select all tiles containing traffic lights', instruction: 'Inspect each tile before submitting your selection.' },
-  { kind: 'hold', name: 'Blind 3.00s Hold', title: 'Hold to prove human patience', instruction: 'Press and hold for 3.00 seconds. Release when you believe the time has elapsed.' },
-  { kind: 'slider', name: 'Seesaw Gravity Slider', title: 'Set volume to 50%', instruction: 'Drag the knob and release near the midpoint. A slow approach helps the track settle.' },
-  { kind: 'pixel', name: 'Dead Pixel Hunt', title: 'Click the defective pixel', instruction: 'One pixel cluster in the display is flickering. Select it to continue.' },
-  { kind: 'trace', name: 'Steady Hand Path', title: 'Trace the path from A to B', instruction: 'Press at A and follow the center of the corridor. Stay within the walls and move steadily.' },
-  { kind: 'memory', name: 'Reverse Sequence Memory', title: 'Recall the sequence in reverse', instruction: 'Watch the four symbols. Select them from last to first after they disappear.' },
-  { kind: 'dial', name: 'The Combination Dial', title: 'Rotate the security dial until it clicks', instruction: 'Drag around the dial. The indicator turns blue when the combination engages.' },
-  { kind: 'terms', name: 'The Fine Print Trap', title: 'Review the terms', instruction: 'Read all terms before proceeding.' },
-  { kind: 'pulse', name: 'Pulse Check', title: 'Repeat the three-beat pattern', instruction: 'Watch the indicator, then tap three times with the same spacing.' },
-  { kind: 'still', name: 'Prove Restraint', title: 'Prove restraint', instruction: 'Start the check, then keep your pointer and keyboard completely still until the timer reaches zero.' },
+  { kind: 'standard', name: 'Standard Check', title: 'Confirm your identity', instruction: 'Select the checkbox to proceed.' },
+  { kind: 'shy', name: 'The Shy Checkbox', title: 'Locate the checkbox', instruction: 'The checkbox may change position.' },
+  { kind: 'grid', name: 'Shapeshifting Grid', title: 'Select all tiles containing traffic lights', instruction: 'Submit when all matching tiles are selected.' },
+  { kind: 'hold', name: 'Blind 3.00s Hold', title: 'Hold for 3.00 seconds', instruction: 'Release when you believe three seconds have passed.' },
+  { kind: 'slider', name: 'Seesaw Gravity Slider', title: 'Set volume to 50%', instruction: 'Let the track settle before releasing the knob.' },
+  { kind: 'pixel', name: 'Dead Pixel Hunt', title: 'Find the defective pixel', instruction: 'Select the flickering point in the display.' },
+  { kind: 'trace', name: 'Steady Hand Path', title: 'Trace the path from A to B', instruction: 'Start at A and move steadily within the lines.' },
+  { kind: 'memory', name: 'Reverse Sequence Memory', title: 'Recall the sequence in reverse', instruction: 'Select the four symbols from last to first.' },
+  { kind: 'dial', name: 'The Combination Dial', title: 'Find the dial detent', instruction: 'Turn the dial until the indicator engages.' },
+  { kind: 'terms', name: 'The Fine Print Trap', title: 'Review the terms', instruction: 'Read all fourteen clauses before proceeding.' },
+  { kind: 'pulse', name: 'Pulse Check', title: 'Repeat the three-beat pattern', instruction: 'Match the spacing between the three pulses.' },
+  { kind: 'still', name: 'Prove Restraint', title: 'Prove restraint', instruction: 'Start the timer, then keep your pointer and keyboard still.' },
 ]
 
 type Run = { startedAt: number; attempts: number[] }
