@@ -1,0 +1,35 @@
+{
+  "name": "humanity-check",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/state.test.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test:e2e": "playwright test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hike-12/Codex-22-Humanity-Check.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Hike-12/Codex-22-Humanity-Check/issues"
+  },
+  "homepage": "https://github.com/Hike-12/Codex-22-Humanity-Check#readme",
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1"
+  }
+}
