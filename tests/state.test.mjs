@@ -1,5 +1,6 @@
 ﻿import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { rank, retryTier, shareResult, timeLabel, totalFails } from '../src/certificate.ts'
 import { beatGaps, elapsed, failures, holdPasses, pulsePasses, settle, stages, start } from '../src/game.ts'
 
 test('failures stay on the same stage and passes advance exactly once', () => {
@@ -45,4 +46,19 @@ test('pulse accepts each interval within 135ms and requires exactly three taps',
   assert.equal(pulsePasses([0, long, long + short - 136]), false)
   assert.equal(pulsePasses([0, long]), false)
   assert.equal(pulsePasses([0, long, long + short, long + short + 100]), false)
+})
+
+test('certificate ranks performance and shares twelve retry squares', () => {
+  const certificate = { milliseconds: 42400, attempts: [1, 2, 3, 4, 1, 1, 1, 1, 1, 1, 1, 1] }
+  assert.equal(timeLabel(certificate), '42.4s')
+  assert.equal(totalFails(certificate), 6)
+  assert.deepEqual([1, 2, 3, 4, 5].map(retryTier), ['first', 'retried', 'retried', 'repeated', 'repeated'])
+  assert.equal(shareResult(certificate, 'https://example.com/'), [
+    'Humanity Check · Verified Human',
+    '🟩🟨🟨🟥🟩🟩🟩🟩🟩🟩🟩🟩',
+    '42.4s · 6 fails',
+    'https://example.com/',
+  ].join('\n'))
+  assert.match(rank({ ...certificate, attempts: Array(12).fill(1) }), /Certified Human$/)
+  assert.match(rank({ ...certificate, attempts: Array(12).fill(5) }), /Suspiciously Robotic$/)
 })

@@ -7,9 +7,21 @@ async function center(locator) {
 
 for (const touch of [false, true]) {
   test.describe(touch ? 'mobile touch' : 'desktop mouse', () => {
-    test.use({ hasTouch: touch, isMobile: touch, viewport: touch ? { width: 390, height: 844 } : { width: 1280, height: 900 } })
+    test.use({ hasTouch: touch, isMobile: touch, viewport: touch ? { width: 390, height: 844 } : { width: 1440, height: 900 } })
     test('completes all twelve checks and verifies session totals', async ({ page, context }) => {
       const errors = []
+      await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+      await page.addInitScript(() => {
+        window.feedbackEvents = { tones: 0, vibrations: [] }
+        const oscillator = AudioContext.prototype.createOscillator
+        AudioContext.prototype.createOscillator = function () {
+          window.feedbackEvents.tones++
+          return oscillator.call(this)
+        }
+        Object.defineProperty(navigator, 'vibrate', {
+          value: (duration) => { window.feedbackEvents.vibrations.push(duration); return true },
+        })
+      })
       page.on('pageerror', (error) => errors.push(error.message))
       page.on('console', (message) => {
         if (message.type() === 'error') errors.push(message.text())
@@ -30,11 +42,31 @@ for (const touch of [false, true]) {
       const move = (position) => touch ? point('touchMove', position) : page.mouse.move(position.x, position.y)
       const up = () => touch ? point('touchEnd') : page.mouse.up()
       const button = (name) => page.getByRole('button', { name, exact: true })
-      const stage = (index) => expect(page.locator('#check-number')).toHaveText('CHECK ' + String(index).padStart(2, '0') + ' / 12')
+      async function fitViewport() {
+        const layout = await page.evaluate(() => {
+          const width = document.documentElement.clientWidth
+          const clipping = [...document.querySelectorAll('button')].filter((button) => {
+            const bounds = button.getBoundingClientRect()
+            return bounds.width > 0 && (bounds.x < -1 || bounds.right > width + 1)
+          }).map((button) => button.textContent.trim())
+          return { fits: document.documentElement.scrollWidth <= width, clipping }
+        })
+        expect(layout).toEqual({ fits: true, clipping: [] })
+      }
+      const stage = async (index) => {
+        await expect(page.locator('#check-number')).toHaveText('CHECK ' + String(index).padStart(2, '0') + ' / 12')
+        await fitViewport()
+      }
       const status = page.locator('#feedback')
 
       await page.goto('/')
       await stage(1)
+      await expect(button('Stage Select / Practice')).toBeHidden()
+      await expect(button('Sound: off')).toHaveAttribute('aria-pressed', 'false')
+      expect(await page.evaluate(() => window.feedbackEvents.tones)).toBe(0)
+      await tap(button('Sound: off'))
+      await expect(button('Sound: on')).toHaveAttribute('aria-pressed', 'true')
+      await expect.poll(() => page.evaluate(() => window.feedbackEvents.tones)).toBeGreaterThan(0)
       await tap(button('I am not a robot'))
       await stage(2)
       for (let index = 0; index < 4; index++) {
@@ -53,7 +85,9 @@ for (const touch of [false, true]) {
       await stage(3)
       await tap(button('Submit selection'))
       await expect(status).toContainText('Selection rejected')
-      await expect(page.locator('#attempts')).toHaveText('Attempts 1')
+      await tap(button('Submit selection'))
+      await tap(button('Submit selection'))
+      await expect(page.locator('#attempts')).toHaveText('Attempts 3')
       for (const tile of [1, 5, 8]) await tap(button('Tile ' + tile))
       await tap(button('Submit selection'))
 
@@ -66,6 +100,7 @@ for (const touch of [false, true]) {
       await up()
 
       await stage(5)
+      await expect(page.locator('.slider-bed')).toHaveCSS('touch-action', 'none')
       const bed = await center(page.locator('.slider-bed'))
       await down(await center(page.getByRole('slider')))
       await move(bed)
@@ -81,6 +116,7 @@ for (const touch of [false, true]) {
       await tap(button('Defective pixel'))
 
       await stage(7)
+      await expect(page.locator('.trace-field')).toHaveCSS('touch-action', 'none')
       const positions = await page.locator('.trace-guide').evaluate((path) => {
         const matrix = path.getScreenCTM()
         return Array.from({ length: 85 }, (_, index) => {
@@ -106,6 +142,7 @@ for (const touch of [false, true]) {
       for (const shape of sequence.reverse()) await tap(button(keys.find((key) => key.shape === shape).name))
 
       await stage(9)
+      await expect(button('Security dial')).toHaveCSS('touch-action', 'none')
       const dial = await center(button('Security dial'))
       const orbit = (angle) => ({ x: dial.x + 43 * Math.cos(angle), y: dial.y + 43 * Math.sin(angle) })
       await down(orbit(0))
@@ -139,16 +176,57 @@ for (const touch of [false, true]) {
       else await page.keyboard.press('x')
       await expect(status).toContainText('Input detected')
       await tap(button('Start countdown'))
-      await expect(page.getByRole('heading', { name: 'Humanity verified' })).toBeVisible({ timeout: 5500 })
+      const certificate = page.getByRole('heading', { name: 'Verification Certificate' })
+      await expect(certificate).toBeVisible({ timeout: 5500 })
+      await expect(page.getByText('Verified Human', { exact: true })).toBeVisible()
       await expect(page.locator('#completed')).toHaveText('12 / 12')
-      await expect(page.locator('#failures')).toHaveText('5')
+      await expect(page.locator('#failures')).toHaveText('7')
+      await expect(page.locator('.certificate-rank dd')).toHaveText(/^\d+\.\d% /)
+      await expect(page.locator('.retry-grid li')).toHaveCount(12)
+      await expect(page.locator('.retry-grid .repeated')).toHaveCount(1)
+      await fitViewport()
+      const certificateTime = await page.locator('.certificate dd').first().textContent()
+      await tap(button('Copy Result'))
+      await expect(page.locator('.copy-status')).toHaveText('Result copied.')
+      const share = await page.evaluate(() => navigator.clipboard.readText())
+      expect(share.split(/\r?\n/)).toEqual([
+        'Humanity Check · Verified Human',
+        '🟩🟩🟥🟨🟩🟨🟩🟩🟩🟨🟩🟨',
+        certificateTime + ' · 7 fails',
+        new URL('/', page.url()).href,
+      ])
       const finalElapsed = await page.locator('#elapsed').textContent()
-      await page.waitForTimeout(1050)
+      await tap(button('Stage Select / Practice'))
+      const drawer = page.getByRole('dialog')
+      await expect(drawer).toBeVisible()
+      await expect(drawer.getByRole('button')).toHaveCount(13)
+      await fitViewport()
+      await tap(drawer.getByRole('button', { name: /Fine Print Trap/ }))
+      await expect(page.locator('#check-number')).toHaveText('PRACTICE 10 / 12')
+      await tap(button('Accept & Continue'))
+      await expect(page.locator('#attempts')).toHaveText('Practice attempts 1')
+      await tap(button('Human'))
+      await expect(page.getByRole('heading', { name: 'Practice check passed' })).toBeVisible()
+      await tap(button('Practice again'))
+      await expect(page.locator('#attempts')).toHaveText('Practice attempts 0')
+      await tap(button('Exit practice'))
+      await expect(certificate).toBeVisible()
       await expect(page.locator('#elapsed')).toHaveText(finalElapsed)
-      expect(errors).toEqual([])
+      await expect(page.locator('#failures')).toHaveText('7')
+
+      const signals = await page.evaluate(() => window.feedbackEvents)
+      expect(signals.tones).toBeGreaterThan(12)
+      expect(signals.vibrations).toEqual(touch ? [15, 22, 22, 22] : [])
+      await tap(button('Sound: on'))
+      await expect(button('Sound: off')).toHaveAttribute('aria-pressed', 'false')
+      await page.reload()
+      await expect(certificate).toBeVisible()
+      await expect(page.locator('.certificate dd').first()).toHaveText(certificateTime)
       await tap(button('Start a new session'))
       await stage(1)
+      await expect(button('Stage Select / Practice')).toBeVisible()
       await expect(page.locator('#failures')).toHaveText('0')
+      expect(errors).toEqual([])
     })
   })
 }

@@ -1,6 +1,7 @@
 ﻿import { defineConfig } from '@playwright/test'
 
-const baseURL = 'http://127.0.0.1:4173'
+const liveURL = process.env.PLAYWRIGHT_BASE_URL
+const baseURL = liveURL || 'http://127.0.0.1:4173'
 
 export default defineConfig({
   testDir: './tests',
@@ -10,7 +11,7 @@ export default defineConfig({
     baseURL,
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
   },
-  webServer: {
+  webServer: liveURL ? undefined : {
     command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
     url: baseURL,
   },
