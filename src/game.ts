@@ -2,7 +2,7 @@ export const stages = [
   { kind: 'standard', name: 'Standard Check', title: 'Confirm your identity', instruction: 'Select the checkbox to proceed.' },
   { kind: 'shy', name: 'The Shy Checkbox', title: 'Locate the checkbox', instruction: 'The checkbox may change position.' },
   { kind: 'grid', name: 'Shapeshifting Grid', title: 'Select all tiles containing traffic lights', instruction: 'Submit when all matching tiles are selected.' },
-  { kind: 'hold', name: 'Blind 3.00s Hold', title: 'Hold for 3.00 seconds', instruction: 'Release when you believe three seconds have passed.' },
+  { kind: 'hold', name: 'Blind 3.00s Hold', title: 'Hold for 3.00 seconds', instruction: 'Count to three, then release.' },
   { kind: 'slider', name: 'Seesaw Gravity Slider', title: 'Set volume to 50%', instruction: 'Let the track settle before releasing the knob.' },
   { kind: 'pixel', name: 'Dead Pixel Hunt', title: 'Find the defective pixel', instruction: 'Select the flickering point in the display.' },
   { kind: 'trace', name: 'Steady Hand Path', title: 'Trace the path from A to B', instruction: 'Start at A and move steadily within the lines.' },
@@ -10,7 +10,7 @@ export const stages = [
   { kind: 'dial', name: 'The Combination Dial', title: 'Find the dial detent', instruction: 'Turn the dial until the indicator engages.' },
   { kind: 'terms', name: 'The Fine Print Trap', title: 'Review the terms', instruction: 'Read all fourteen clauses before proceeding.' },
   { kind: 'pulse', name: 'Pulse Check', title: 'Repeat the three-beat pattern', instruction: 'Match the spacing between the three pulses.' },
-  { kind: 'still', name: 'Prove Restraint', title: 'Prove restraint', instruction: 'Start the timer, then keep your pointer and keyboard still.' },
+  { kind: 'still', name: 'Prove Restraint', title: 'Prove restraint', instruction: 'Start. Keep the pointer and keys still.' },
 ]
 
 type Run = { startedAt: number; attempts: number[] }

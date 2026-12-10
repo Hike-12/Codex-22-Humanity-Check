@@ -63,6 +63,12 @@ for (const touch of [false, true]) {
         await expect(page.locator('#check-number')).toHaveText('CHECKPOINT ' + String(index).padStart(2, '0') + ' / 12')
         await page.locator('#card-body').evaluate((body) => Promise.allSettled(body.getAnimations().map((animation) => animation.finished)))
         await fitViewport()
+        const lines = await page.locator('#instruction').evaluate((subtitle) => {
+          const range = document.createRange()
+          range.selectNodeContents(subtitle)
+          return range.getClientRects().length
+        })
+        expect(lines).toBe(1)
       }
       const status = page.locator('#feedback')
 
